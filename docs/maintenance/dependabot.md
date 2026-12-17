@@ -92,6 +92,6 @@ Stop and report, without merging, when any of these occur:
 - files outside the allowed dependency files changed;
 - a changed workflow is not valid YAML, or a GitHub Actions diff changes anything beyond `uses:` references and adjacent version comments;
 - the three-page smoke check fails;
-- the update requires source, content, workflow, or configuration changes beyond the dependency manifests and lockfile.
+- the update requires source, content, or configuration changes beyond the allowed dependency files.
 
 The report should include the pull request link, the failing gate, and the shortest useful evidence, such as the failing command, check name, or smoke page.
