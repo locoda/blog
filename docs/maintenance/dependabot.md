@@ -11,6 +11,7 @@ Dependabot is configured in `.github/dependabot.yml`:
 - Routine minor and patch version updates are grouped into one pull request.
 - Security updates are grouped separately.
 - Major version updates are not grouped with minor and patch updates.
+- The repository currently has no workflow files in `.github/workflows`, so `.github/dependabot.yml` intentionally has no `github-actions` entry yet. Add that entry together with the first workflow; do not add it while no workflow files exist.
 
 Security updates are triggered by advisories rather than by the monthly version-update schedule. Lowering the routine update frequency does not delay a security fix.
 
@@ -22,8 +23,8 @@ A Dependabot pull request may be merged by the reviewing agent only when all of 
 2. The update is one of:
    - the grouped minor-and-patch version update;
    - a grouped security update whose constituent updates are minor or patch updates;
-   - a GitHub Actions grouped update, if a `github-actions` entry is added later.
-3. The changed files are limited to dependency files for the ecosystem being updated. For the current npm setup, that means `package.json` and `pnpm-lock.yaml`. A pull request that changes source code, content, workflows, or configuration outside the dependency update must not be merged automatically.
+   - a GitHub Actions grouped minor-and-patch update, once a `github-actions` entry is added together with the first workflow.
+3. The changed files are limited to dependency files for the ecosystem being updated. For npm, that means `package.json` and `pnpm-lock.yaml`. For GitHub Actions, that means only `.github/workflows/*.yml` and `.github/workflows/*.yaml`. A pull request that changes source code, content, or configuration outside the dependency update must not be merged automatically.
 4. The pull request is mergeable and has no conflicts.
 5. The build and smoke checks below pass.
 
@@ -31,7 +32,7 @@ Major version updates are never merged automatically. Leave them open and report
 
 ## Required checks
 
-Because this repository does not currently define a GitHub Actions build workflow, the reviewing agent must run the checks locally against the pull request head before merging.
+The reviewing agent must run the checks locally against the pull request head before merging, whether or not GitHub status checks are present.
 
 From a clean checkout of the pull request branch:
 
@@ -41,6 +42,8 @@ pnpm build
 ```
 
 `pnpm build` runs `astro check` and then `astro build`. Both must succeed.
+
+For a GitHub Actions pull request, also parse every changed workflow file as YAML and inspect the diff. Only `uses:` action or reusable-workflow references and adjacent version comments may change. Changes to triggers, permissions, jobs, steps, commands, environment, secrets, or any other workflow behavior block an automatic merge.
 
 If GitHub status checks are present on the pull request, they must also be complete and successful. A pending, failing, cancelled, or missing-but-expected check blocks an automatic merge.
 
@@ -75,7 +78,7 @@ When every gate above passes:
 
 1. Merge the pull request using the repository's normal merge method.
 2. Delete the Dependabot head branch if GitHub does not delete it automatically.
-3. Record the result for the maintainer: repository, pull request number and URL, update type, build result, and the three smoke pages checked.
+3. Record the result for the maintainer: repository, pull request number and URL, update type, build result, the three smoke pages checked, and the workflow YAML and diff check for a GitHub Actions update.
 
 Do not force-merge, bypass failing checks, or edit a Dependabot pull request's dependency changes to make it pass. If the update needs code changes, stop and hand it back for manual work.
 
@@ -87,6 +90,7 @@ Stop and report, without merging, when any of these occur:
 - the build fails or a required status check is not successful;
 - the pull request has merge conflicts;
 - files outside the allowed dependency files changed;
+- a changed workflow is not valid YAML, or a GitHub Actions diff changes anything beyond `uses:` references and adjacent version comments;
 - the three-page smoke check fails;
 - the update requires source, content, workflow, or configuration changes beyond the dependency manifests and lockfile.
 
